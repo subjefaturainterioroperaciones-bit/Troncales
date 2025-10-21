@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Formulario Geo</title>
+  <style>
+    body {
+      background-color: black;
+      color: white;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background: #111;
+      padding: 20px;
+      border-radius: 10px;
+      width: 340px;
+      text-align: center;
+    }
+    img {
+      width: 100px;
+      margin-bottom: 15px;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      text-align: left;
+    }
+    input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      border-radius: 5px;
+      border: none;
+      background: #222;
+      color: white;
+    }
+    button {
+      margin-top: 15px;
+      width: 48%;
+      padding: 10px;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #startBtn {
+      background: #28a745;
+      margin-right: 4%;
+    }
+    #endBtn {
+      background: #dc3545;
+    }
+    #status {
+      margin-top: 15px;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <img src="Subjefatura.png" alt="Subjefatura" />
+  <h2>Inicio / Finalización</h2>
+
+  <label for="jerarquia">Jerarquía</label>
+  <input id="jerarquia" type="text" required />
+
+  <label for="nombreApellido">Nombre y Apellido</label>
+  <input id="nombreApellido" type="text" required />
+
+  <label for="dni">DNI</label>
+  <input id="dni" type="text" required />
+
+  <label for="movil">Nº de móvil</label>
+  <input id="movil" type="text" required />
+
+  <label for="desde">Desde</label>
+  <input id="desde" type="text" placeholder="Ej: Subjefatura" required />
+
+  <label for="hasta">Hasta</label>
+  <input id="hasta" type="text" placeholder="Ej: Comisaría 2" required />
+
+  <div style="display:flex; justify-content:space-between;">
+    <button id="startBtn">Iniciar</button>
+    <button id="endBtn">Finalizar</button>
+  </div>
+
+  <div id="status"></div>
+</div>
+
+<script>
+  const URL_SCRIPT = "https://script.google.com/macros/s/AKfycbzddwSQRs2WchvfCddlhTyIxDmdFiaElB4qZOW6WIri4wPolvwa_rPHqK_Zm6te_Izg/exec";
+  const status = document.getElementById("status");
+
+  function enviar(tipo) {
+    const jerarquia = document.getElementById("jerarquia").value.trim();
+    const nombreApellido = document.getElementById("nombreApellido").value.trim();
+    const dni = document.getElementById("dni").value.trim();
+    const movil = document.getElementById("movil").value.trim();
+    const desde = document.getElementById("desde").value.trim();
+    const hasta = document.getElementById("hasta").value.trim();
+
+    if (!jerarquia || !nombreApellido || !dni || !movil || !desde || !hasta) {
+      status.textContent = "Por favor completa todos los campos.";
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      status.textContent = "Geolocalización no soportada en este navegador.";
+      return;
+    }
+
+    status.textContent = `Obteniendo ubicación para ${tipo}...`;
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+
+        const datos = new URLSearchParams();
+        datos.append("jerarquia", jerarquia);
+        datos.append("nombreApellido", nombreApellido);
+        datos.append("dni", dni);
+        datos.append("movil", movil);
+        datos.append("desde", desde);
+        datos.append("hasta", hasta);
+        datos.append("lat", lat);
+        datos.append("lon", lon);
+        datos.append("tipo", tipo);
+
+        fetch(URL_SCRIPT, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+          },
+          body: datos.toString()
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.result === "OK") {
+            status.textContent = `${tipo} registrado correctamente.`;
+          } else {
+            status.textContent = `Error del servidor: ${data.message}`;
+          }
+        })
+        .catch(err => {
+          status.textContent = `Error al enviar: ${err.message}`;
+        });
+      },
+      (error) => {
+        status.textContent = `Error al obtener ubicación: ${error.message}`;
+      }
+    );
+  }
+
+  document.getElementById("startBtn").addEventListener("click", () => enviar("Inicio"));
+  document.getElementById("endBtn").addEventListener("click", () => enviar("Finalización"));
+</script>
+
+</body>
+</html>
